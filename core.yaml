@@ -1,0 +1,41 @@
+mode: rule
+log-level: warning
+ipv6: false
+external-controller: 127.0.0.1:19090
+dns:
+  enable: true
+  ipv6: false
+  nameserver: [1.1.1.1, 8.8.8.8]
+listeners:
+  - name: in-jp
+    type: vless
+    port: 18100
+    listen: 127.0.0.1
+    udp: true
+    allow-insecure: true
+    ws-path: "/ch/jp"
+    users: [{username: u, uuid: "ed88605a-664a-4d65-be47-39ff264a9dd2"}]
+  - name: in-kr
+    type: vless
+    port: 18101
+    listen: 127.0.0.1
+    udp: true
+    allow-insecure: true
+    ws-path: "/ch/kr"
+    users: [{username: u, uuid: "ed88605a-664a-4d65-be47-39ff264a9dd2"}]
+proxy-providers:
+  jp:
+    type: file
+    path: /tmp/lists/jp.yaml
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 10, timeout: 8000, lazy: false}
+  kr:
+    type: file
+    path: /tmp/lists/kr.yaml
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 10, timeout: 8000, lazy: false}
+proxy-groups:
+  - {name: HOME-JP, type: fallback, use: [jp], url: http://www.gstatic.com/generate_204, interval: 10, lazy: false}
+  - {name: HOME-KR, type: fallback, use: [kr], url: http://www.gstatic.com/generate_204, interval: 10, lazy: false}
+rules:
+  - IN-NAME,in-jp,HOME-JP
+  - IN-NAME,in-kr,HOME-KR
+  - MATCH,REJECT
