@@ -128,6 +128,9 @@ func fetch() ([]cand, error) {
 		if c.Server == "" || c.Port == 0 || net.ParseIP(c.Server) == nil {
 			continue
 		}
+		if strings.HasPrefix(c.Server, "219.100.37.") {
+			continue // VPN Gate public NAT relay (SoftEther), not residential
+		}
 		if c.Proto == "" {
 			c.Proto = "udp"
 		}
