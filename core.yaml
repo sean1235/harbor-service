@@ -64,4 +64,6 @@ proxy-groups:
 rules:
   - IN-NAME,in-jp,HOME-JP
   - IN-NAME,in-kr,HOME-KR
+  - IN-NAME,in-vn,HOME-VN
+  - IN-NAME,in-ca,HOME-CA
   - MATCH,REJECT
