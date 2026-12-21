@@ -1,0 +1,41 @@
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+proxies:
+  - name: 日本家宽2.0
+    type: vless
+    server: harbor-service.onrender.com
+    port: 443
+    uuid: ed88605a-664a-4d65-be47-39ff264a9dd2
+    network: ws
+    tls: true
+    udp: true
+    servername: harbor-service.onrender.com
+    ws-opts:
+      path: /ch/jp
+      headers:
+        Host: harbor-service.onrender.com
+  - name: 韩国家宽2.0
+    type: vless
+    server: harbor-service.onrender.com
+    port: 443
+    uuid: ed88605a-664a-4d65-be47-39ff264a9dd2
+    network: ws
+    tls: true
+    udp: true
+    servername: harbor-service.onrender.com
+    ws-opts:
+      path: /ch/kr
+      headers:
+        Host: harbor-service.onrender.com
+proxy-groups:
+  - name: 家宽
+    type: select
+    proxies:
+      - 日本家宽2.0
+      - 韩国家宽2.0
+      - DIRECT
+rules:
+  - MATCH,家宽
