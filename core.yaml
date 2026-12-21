@@ -23,6 +23,22 @@ listeners:
     allow-insecure: true
     ws-path: "/ch/kr"
     users: [{username: u, uuid: "ed88605a-664a-4d65-be47-39ff264a9dd2"}]
+  - name: in-vn
+    type: vless
+    port: 18102
+    listen: 127.0.0.1
+    udp: true
+    allow-insecure: true
+    ws-path: "/ch/vn"
+    users: [{username: u, uuid: "ed88605a-664a-4d65-be47-39ff264a9dd2"}]
+  - name: in-ca
+    type: vless
+    port: 18103
+    listen: 127.0.0.1
+    udp: true
+    allow-insecure: true
+    ws-path: "/ch/ca"
+    users: [{username: u, uuid: "ed88605a-664a-4d65-be47-39ff264a9dd2"}]
 proxy-providers:
   jp:
     type: file
@@ -32,9 +48,19 @@ proxy-providers:
     type: file
     path: /tmp/lists/kr.yaml
     health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 10, timeout: 8000, lazy: false}
+  vn:
+    type: file
+    path: /tmp/lists/vn.yaml
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 10, timeout: 8000, lazy: false}
+  ca:
+    type: file
+    path: /tmp/lists/ca.yaml
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 10, timeout: 8000, lazy: false}
 proxy-groups:
   - {name: HOME-JP, type: fallback, use: [jp], url: http://www.gstatic.com/generate_204, interval: 10, lazy: false}
   - {name: HOME-KR, type: fallback, use: [kr], url: http://www.gstatic.com/generate_204, interval: 10, lazy: false}
+  - {name: HOME-VN, type: fallback, use: [vn], url: http://www.gstatic.com/generate_204, interval: 10, lazy: false}
+  - {name: HOME-CA, type: fallback, use: [ca], url: http://www.gstatic.com/generate_204, interval: 10, lazy: false}
 rules:
   - IN-NAME,in-jp,HOME-JP
   - IN-NAME,in-kr,HOME-KR
