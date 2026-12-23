@@ -39,6 +39,11 @@ type poolEntry struct {
 	FirstSeen int64  `json:"first_seen"`
 	LastSeen  int64  `json:"last_seen"`
 	LastAlive int64  `json:"last_alive"`
+	VerifiedAt int64 `json:"verified_at,omitempty"`
+	VerifiedCountry string `json:"verified_country,omitempty"`
+	VerifiedHosting bool `json:"verified_hosting,omitempty"`
+	VerifiedProxy bool `json:"verified_proxy,omitempty"`
+	VerifiedOK bool `json:"verified_ok,omitempty"`
 }
 
 func (p poolEntry) toCand() cand {
@@ -752,8 +757,41 @@ func refreshOnce() {
 		}
 	}
 
-	// Verify residential purity via ip-api.com batch.
-	ipInfo := queryIPAPI(ipsToCheck)
+	// Verify residential purity via ip-api.com batch, with 24h cache in pool.json.
+	ipInfo := map[string]ipAPIResp{}
+	var uncached []string
+	cached := 0
+	byServer := map[string][]string{}
+	for k, e := range newPool { byServer[e.Server] = append(byServer[e.Server], k) }
+	seenIP := map[string]bool{}
+	for _, ip := range ipsToCheck {
+		if seenIP[ip] { continue }
+		seenIP[ip] = true
+		hit := false
+		for _, k := range byServer[ip] {
+			e := newPool[k]
+			if e.VerifiedAt > 0 && now-e.VerifiedAt < 86400 {
+				ipInfo[ip] = ipAPIResp{Status: map[bool]string{true:"success",false:"fail"}[e.VerifiedOK], CountryCode: e.VerifiedCountry, Hosting: e.VerifiedHosting, Proxy: e.VerifiedProxy, Query: ip}
+				hit = true
+				break
+			}
+		}
+		if hit { cached++ } else { uncached = append(uncached, ip) }
+	}
+	for ip, r := range queryIPAPI(uncached) {
+		ipInfo[ip] = r
+		for _, k := range byServer[ip] {
+			e := newPool[k]
+			e.VerifiedAt = now
+			e.VerifiedCountry = r.CountryCode
+			e.VerifiedHosting = r.Hosting
+			e.VerifiedProxy = r.Proxy
+			e.VerifiedOK = r.Status == "success"
+			newPool[k] = e
+		}
+	}
+	log.Printf("ip-api cache: hit=%d queried=%d", cached, len(uncached))
+	if err := savePool(newPool); err != nil { log.Printf("pool save after verify failed: %v", err) }
 
 	for _, cc := range country {
 		path := filepath.Join(dir, strings.ToLower(cc)+".yaml")
