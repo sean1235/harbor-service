@@ -1,3 +1,6 @@
+disable-keep-alive: false
+keep-alive-idle: 15
+keep-alive-interval: 15
 mode: rule
 log-level: info
 ipv6: false
@@ -51,29 +54,29 @@ proxy-providers:
   jp:
     type: file
     path: /data/lists/jp.yaml
-    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 30, timeout: 8000, max-failed-times: 3, lazy: false}
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 60, timeout: 8000, lazy: false}
   kr:
     type: file
     path: /data/lists/kr.yaml
-    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 30, timeout: 8000, max-failed-times: 3, lazy: false}
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 60, timeout: 8000, lazy: false}
   vn:
     type: file
     path: /data/lists/vn.yaml
-    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 30, timeout: 8000, max-failed-times: 3, lazy: false}
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 60, timeout: 8000, lazy: false}
   ca:
     type: file
     path: /data/lists/ca.yaml
-    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 30, timeout: 8000, max-failed-times: 3, lazy: false}
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 60, timeout: 8000, lazy: false}
   us:
     type: file
     path: /data/lists/us.yaml
-    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 30, timeout: 8000, max-failed-times: 3, lazy: false}
+    health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 60, timeout: 8000, lazy: false}
 proxy-groups:
-  - {name: HOME-JP, type: fallback, use: [jp], url: http://www.gstatic.com/generate_204, interval: 30, max-failed-times: 3, lazy: false}
-  - {name: HOME-KR, type: fallback, use: [kr], url: http://www.gstatic.com/generate_204, interval: 30, max-failed-times: 3, lazy: false}
-  - {name: HOME-VN, type: fallback, use: [vn], url: http://www.gstatic.com/generate_204, interval: 30, max-failed-times: 3, lazy: false}
-  - {name: HOME-CA, type: fallback, use: [ca], url: http://www.gstatic.com/generate_204, interval: 30, max-failed-times: 3, lazy: false}
-  - {name: HOME-US, type: fallback, use: [us], url: http://www.gstatic.com/generate_204, interval: 30, max-failed-times: 3, lazy: false}
+  - {name: HOME-JP, type: fallback, use: [jp], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-KR, type: fallback, use: [kr], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-VN, type: fallback, use: [vn], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-CA, type: fallback, use: [ca], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-US, type: fallback, use: [us], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
 rules:
   - IN-NAME,in-jp,HOME-JP
   - IN-NAME,in-kr,HOME-KR
