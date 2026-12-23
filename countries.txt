@@ -2,3 +2,4 @@ JP
 KR
 VN
 CA
+US

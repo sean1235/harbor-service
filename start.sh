@@ -2,7 +2,7 @@
 mkdir -p /tmp/lists /etc/app/feed /etc/app/seeds
 cp /etc/app/countries.txt /etc/app/seeds/countries.txt
 FEED_SOURCE=http://www.vpngate.net/api/iphone/ MAX_PER_COUNTRY=6 /usr/local/bin/refresh --once || true
-for cc in jp kr; do
+for cc in jp kr vn ca us; do
   [ -s "/tmp/lists/$cc.yaml" ] || printf 'proxies: []\n' > "/tmp/lists/$cc.yaml"
 done
 /usr/local/bin/core -d /tmp -f /etc/app/core.yaml &
