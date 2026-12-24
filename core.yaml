@@ -72,11 +72,11 @@ proxy-providers:
     path: /data/lists/us.yaml
     health-check: {enable: true, url: http://www.gstatic.com/generate_204, interval: 60, timeout: 8000, lazy: false}
 proxy-groups:
-  - {name: HOME-JP, type: fallback, use: [jp], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
-  - {name: HOME-KR, type: fallback, use: [kr], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
-  - {name: HOME-VN, type: fallback, use: [vn], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
-  - {name: HOME-CA, type: fallback, use: [ca], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
-  - {name: HOME-US, type: fallback, use: [us], url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-JP, type: fallback, use: [jp], empty-fallback: REJECT, url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-KR, type: fallback, use: [kr], empty-fallback: REJECT, url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-VN, type: fallback, use: [vn], empty-fallback: REJECT, url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-CA, type: fallback, use: [ca], empty-fallback: REJECT, url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
+  - {name: HOME-US, type: fallback, use: [us], empty-fallback: REJECT, url: http://www.gstatic.com/generate_204, interval: 60, max-failed-times: 10, lazy: false}
 rules:
   - IN-NAME,in-jp,HOME-JP
   - IN-NAME,in-kr,HOME-KR
