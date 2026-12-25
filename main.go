@@ -29,21 +29,23 @@ type cand struct {
 }
 
 type poolEntry struct {
-	CC        string `json:"cc"`
-	Server    string `json:"server"`
-	Port      int    `json:"port"`
-	Proto     string `json:"proto"`
-	Speed     int64  `json:"speed"`
-	Cfg       string `json:"cfg"`
-	FailCount int    `json:"fail_count"`
-	FirstSeen int64  `json:"first_seen"`
-	LastSeen  int64  `json:"last_seen"`
-	LastAlive int64  `json:"last_alive"`
-	VerifiedAt int64 `json:"verified_at,omitempty"`
+	CC              string `json:"cc"`
+	Server          string `json:"server"`
+	Port            int    `json:"port"`
+	Proto           string `json:"proto"`
+	Speed           int64  `json:"speed"`
+	Cfg             string `json:"cfg"`
+	FailCount       int    `json:"fail_count"`
+	FirstSeen       int64  `json:"first_seen"`
+	LastSeen        int64  `json:"last_seen"`
+	LastAlive       int64  `json:"last_alive"`
+	VerifiedAt      int64  `json:"verified_at,omitempty"`
 	VerifiedCountry string `json:"verified_country,omitempty"`
-	VerifiedHosting bool `json:"verified_hosting,omitempty"`
-	VerifiedProxy bool `json:"verified_proxy,omitempty"`
-	VerifiedOK bool `json:"verified_ok,omitempty"`
+	VerifiedHosting bool   `json:"verified_hosting,omitempty"`
+	VerifiedProxy   bool   `json:"verified_proxy,omitempty"`
+	VerifiedOK      bool   `json:"verified_ok,omitempty"`
+	FraudScore      *int   `json:"fraud_score,omitempty"`
+	FraudAt         int64  `json:"fraud_at,omitempty"`
 }
 
 func (p poolEntry) toCand() cand {
@@ -90,15 +92,15 @@ const (
 )
 
 var (
-	src       = env("FEED_SOURCE", defaultFeedSource)
-	mirrors   = env("FEED_MIRRORS", defaultFeedMirrors)
-	ipAPIURL  = env("IP_API_URL", defaultIPAPIURL)
-	dir       = env("LIST_DIR", "/tmp/lists")
-	seedDir   = env("SEED_DIR", "/etc/app/seeds")
-	ctl       = env("CORE_API", "http://127.0.0.1:19090")
-	interval  = envInt("REFRESH_SECONDS", 2700)
-	maxN      = envInt("MAX_PER_COUNTRY", 6)
-	country   []string
+	src      = env("FEED_SOURCE", defaultFeedSource)
+	mirrors  = env("FEED_MIRRORS", defaultFeedMirrors)
+	ipAPIURL = env("IP_API_URL", defaultIPAPIURL)
+	dir      = env("LIST_DIR", "/tmp/lists")
+	seedDir  = env("SEED_DIR", "/etc/app/seeds")
+	ctl      = env("CORE_API", "http://127.0.0.1:19090")
+	interval = envInt("REFRESH_SECONDS", 2700)
+	maxN     = envInt("MAX_PER_COUNTRY", 6)
+	country  []string
 )
 
 func env(k, d string) string {
@@ -461,6 +463,50 @@ func queryIPAPI(ips []string) map[string]ipAPIResp {
 	return results
 }
 
+func queryIPQuery(ip string) (int, bool) {
+	req, err := http.NewRequest("GET", "https://api.ipquery.io/"+ip, nil)
+	if err != nil {
+		return 0, false
+	}
+	req.Header.Set("User-Agent", "curl/8.0")
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return 0, false
+	}
+	var r struct {
+		Risk struct {
+			RiskScore int `json:"risk_score"`
+		} `json:"risk"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
+		return 0, false
+	}
+	return r.Risk.RiskScore, true
+}
+
+func fraudTier(score *int) int {
+	if score == nil {
+		return 5
+	}
+	switch {
+	case *score <= 10:
+		return 1
+	case *score <= 20:
+		return 2
+	case *score <= 35:
+		return 3
+	case *score <= 50:
+		return 4
+	default:
+		return 6
+	}
+}
+
 func isResidential(info map[string]ipAPIResp, ip, cc string) (ok bool, proxy bool) {
 	r, found := info[ip]
 	if !found || r.Status != "success" {
@@ -762,21 +808,29 @@ func refreshOnce() {
 	var uncached []string
 	cached := 0
 	byServer := map[string][]string{}
-	for k, e := range newPool { byServer[e.Server] = append(byServer[e.Server], k) }
+	for k, e := range newPool {
+		byServer[e.Server] = append(byServer[e.Server], k)
+	}
 	seenIP := map[string]bool{}
 	for _, ip := range ipsToCheck {
-		if seenIP[ip] { continue }
+		if seenIP[ip] {
+			continue
+		}
 		seenIP[ip] = true
 		hit := false
 		for _, k := range byServer[ip] {
 			e := newPool[k]
 			if e.VerifiedAt > 0 && now-e.VerifiedAt < 86400 {
-				ipInfo[ip] = ipAPIResp{Status: map[bool]string{true:"success",false:"fail"}[e.VerifiedOK], CountryCode: e.VerifiedCountry, Hosting: e.VerifiedHosting, Proxy: e.VerifiedProxy, Query: ip}
+				ipInfo[ip] = ipAPIResp{Status: map[bool]string{true: "success", false: "fail"}[e.VerifiedOK], CountryCode: e.VerifiedCountry, Hosting: e.VerifiedHosting, Proxy: e.VerifiedProxy, Query: ip}
 				hit = true
 				break
 			}
 		}
-		if hit { cached++ } else { uncached = append(uncached, ip) }
+		if hit {
+			cached++
+		} else {
+			uncached = append(uncached, ip)
+		}
 	}
 	for ip, r := range queryIPAPI(uncached) {
 		ipInfo[ip] = r
@@ -791,7 +845,58 @@ func refreshOnce() {
 		}
 	}
 	log.Printf("ip-api cache: hit=%d queried=%d", cached, len(uncached))
-	if err := savePool(newPool); err != nil { log.Printf("pool save after verify failed: %v", err) }
+	if err := savePool(newPool); err != nil {
+		log.Printf("pool save after verify failed: %v", err)
+	}
+
+	// Fraud score (ipquery.io) with 24h cache; unscored stays unscored (never evicted for missing score).
+	fraudByIP := map[string]*int{}
+	{
+		var need []string
+		seen := map[string]bool{}
+		for _, ip := range ipsToCheck {
+			if seen[ip] {
+				continue
+			}
+			seen[ip] = true
+			hit := false
+			for _, k := range byServer[ip] {
+				e := newPool[k]
+				if e.FraudScore != nil && now-e.FraudAt < 86400 {
+					fraudByIP[ip] = e.FraudScore
+					hit = true
+					break
+				}
+			}
+			if !hit {
+				need = append(need, ip)
+			}
+		}
+		queried := 0
+		for _, ip := range need {
+			if queried >= 40 {
+				break
+			}
+			if queried > 0 {
+				time.Sleep(1600 * time.Millisecond)
+			}
+			queried++
+			if score, ok := queryIPQuery(ip); ok {
+				sc := score
+				fraudByIP[ip] = &sc
+				for _, k := range byServer[ip] {
+					e := newPool[k]
+					e.FraudScore = &sc
+					e.FraudAt = now
+					newPool[k] = e
+				}
+			}
+		}
+		log.Printf("ipquery fraud: scored=%d queried=%d pending=%d", len(fraudByIP), queried, len(need)-queried)
+		if err := savePool(newPool); err != nil {
+			log.Printf("pool save after fraud failed: %v", err)
+		}
+	}
 
 	for _, cc := range country {
 		path := filepath.Join(dir, strings.ToLower(cc)+".yaml")
@@ -817,6 +922,14 @@ func refreshOnce() {
 		}
 		// Prefer non-proxy residential IPs first, then higher speed.
 		sort.Slice(vc, func(i, j int) bool {
+			ti, tj := fraudTier(fraudByIP[vc[i].c.Server]), fraudTier(fraudByIP[vc[j].c.Server])
+			if ti != tj {
+				return ti < tj
+			}
+			si, sj := fraudByIP[vc[i].c.Server], fraudByIP[vc[j].c.Server]
+			if si != nil && sj != nil && *si != *sj {
+				return *si < *sj
+			}
 			if vc[i].proxy != vc[j].proxy {
 				return !vc[i].proxy
 			}
